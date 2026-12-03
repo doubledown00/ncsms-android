@@ -7,12 +7,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 
 data class OutboxMessage(val id: Int, val address: String, val msg: String)
 
@@ -37,20 +32,11 @@ class OcSmsClient(private val baseUrl: String, username: String, password: Strin
     private val client: OkHttpClient
 
     init {
-        // Accept all SSL certificates (needed for self-signed certs on home servers)
-        val trustAll = object : X509TrustManager {
-            override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-        }
-        val sslContext = SSLContext.getInstance("TLS")
-        sslContext.init(null, arrayOf<TrustManager>(trustAll), SecureRandom())
-
+        require(baseUrl.startsWith("https://", ignoreCase = true)) { "HTTPS required" }
         client = OkHttpClient.Builder()
+            .followSslRedirects(false)
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
-            .sslSocketFactory(sslContext.socketFactory, trustAll)
-            .hostnameVerifier { _, _ -> true }
             .addInterceptor { chain ->
                 val req = chain.request().newBuilder()
                     .header("Authorization", Credentials.basic(username, password))
