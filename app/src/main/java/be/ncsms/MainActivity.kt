@@ -162,6 +162,7 @@ class MainActivity : AppCompatActivity() {
                     if (info == null) return@observe
                     when (info.state) {
                         WorkInfo.State.SUCCEEDED -> {
+                            OutboxWorker.runNow(this@MainActivity)
                             btnSync.isEnabled = true
                             progress.visibility = View.GONE
                             val ls = prefs.getLong("last_sync", 0L)
